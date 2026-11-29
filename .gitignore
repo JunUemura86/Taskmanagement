@@ -17,3 +17,6 @@ crash.log
 # plan の結果を保存したファイル（自宅の IP などが入る）
 tfplan
 *.tfplan
+
+# 本番用の環境変数（DB の接続先・パスワード）。EC2 の中でだけ作る
+.env

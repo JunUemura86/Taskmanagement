@@ -1,0 +1,8 @@
+# コンテナイメージを作るときに、Docker に渡さないファイル
+# （手元の node_modules・ビルド結果を持ち込まない。中で npm ci と npm run build をやり直す）
+node_modules
+dist
+Dockerfile
+.dockerignore
+*.local
+*.log
