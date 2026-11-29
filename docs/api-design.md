@@ -37,12 +37,12 @@
 
 | 項目 | ルール |
 |---|---|
-| URL の始まり | `http://localhost:8080/api` |
+| URL の始まり | `/api`（サーバーの中では `http://localhost:8080/api`）。画面は自分と同じ場所の `/api` を呼び、手元では Vite（5173）が、本番では nginx が Spring Boot（8080）へ中継する |
 | やり取りする形 | JSON（文字コードは UTF-8） |
 | 項目名 | キャメルケース（例：`dueDate`、`colorCode`） |
 | 日付 | `YYYY-MM-DD` の形（例：`2026-11-10`）。ないときは `null` |
 | 並び順 | リスト・カード・ラベルとも、`position` の小さい順に返す |
-| CORS（画面からの呼び出しの許可） | 画面の `http://localhost:5173` と `http://127.0.0.1:5173` からの呼び出しだけを許可する。メソッドは GET・POST・PUT・PATCH・DELETE。ほかの場所からの呼び出しは 403 Forbidden になる（設定：`backend/src/main/java/com/example/taskmanagement/config/WebConfig.java`） |
+| CORS（画面からの呼び出しの許可） | 画面は中継を通して同じ場所から呼ぶので、ふだんは CORS を使わない。サーバーを直接呼ぶ場合に備えて、画面の `http://localhost:5173` と `http://127.0.0.1:5173` からの呼び出しだけを許可する。メソッドは GET・POST・PUT・PATCH・DELETE。ほかの場所からの呼び出しは 403 Forbidden になる（設定：`backend/src/main/java/com/example/taskmanagement/config/WebConfig.java`） |
 
 ## 2. API の一覧
 
