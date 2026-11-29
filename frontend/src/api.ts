@@ -2,8 +2,10 @@
 // API の詳しい内容は docs/api-design.md を参照。
 import type { Card, Label, List } from './types'
 
-// サーバーの場所。ポートは 8080 に決めている（CLAUDE.md の「サーバーの起動とポートのルール」）
-const API_BASE_URL = 'http://localhost:8080/api'
+// サーバーの場所。画面と同じ場所の /api を呼ぶ。
+// - 手元の開発：Vite（5173）が /api を Spring Boot（8080）へ中継する（vite.config.ts の server.proxy）
+// - 本番（EC2）：nginx（80）が /api を Spring Boot へ中継する
+const API_BASE_URL = '/api'
 
 /** サーバーがエラーを返したときのエラー。status で、どんなエラーかを見分けられる（409 など）。 */
 export class ApiError extends Error {
