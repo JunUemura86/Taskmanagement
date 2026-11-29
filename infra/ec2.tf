@@ -1,8 +1,9 @@
 # ⑥ EC2（t4g.micro・Amazon Linux 2023）
 #
 # Java について：EC2 には Java を直接入れない。
-# EC2 に入れるのは Docker と Git だけで、Java（Spring Boot）・PostgreSQL・nginx は
+# EC2 に入れるのは Docker と Git だけで、Java（Spring Boot）と nginx は
 # Docker のコンテナの中で動かす。Java はバックエンドのコンテナイメージに含まれる。
+# データベース（PostgreSQL）は EC2 の中ではなく、RDS（rds.tf）を使う。
 
 # Amazon Linux 2023（arm64 版）の最新の AMI を、AWS が公開しているパラメータから取る
 data "aws_ssm_parameter" "al2023_arm64" {
@@ -17,6 +18,44 @@ resource "aws_key_pair" "app" {
   public_key = file(pathexpand(var.ssh_public_key_path))
 }
 
+# --- EC2 に付ける IAM ロール ---
+# EC2 の中のプログラムが、SSM パラメータストアの DB パスワードを読めるようにする。
+# 許可するのは、このアプリのパスワード1つを読むことだけ。
+
+data "aws_iam_policy_document" "ec2_assume_role" {
+  statement {
+    actions = ["sts:AssumeRole"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["ec2.amazonaws.com"]
+    }
+  }
+}
+
+data "aws_iam_policy_document" "read_db_password" {
+  statement {
+    actions   = ["ssm:GetParameter"]
+    resources = [aws_ssm_parameter.db_password.arn]
+  }
+}
+
+resource "aws_iam_role" "ec2" {
+  name               = "${var.project_name}-ec2-role"
+  assume_role_policy = data.aws_iam_policy_document.ec2_assume_role.json
+}
+
+resource "aws_iam_role_policy" "read_db_password" {
+  name   = "read-db-password"
+  role   = aws_iam_role.ec2.id
+  policy = data.aws_iam_policy_document.read_db_password.json
+}
+
+resource "aws_iam_instance_profile" "ec2" {
+  name = "${var.project_name}-ec2-profile"
+  role = aws_iam_role.ec2.name
+}
+
 # --- EC2 本体 ---
 
 resource "aws_instance" "app" {
@@ -25,6 +64,7 @@ resource "aws_instance" "app" {
   subnet_id              = aws_subnet.public["a"].id
   vpc_security_group_ids = [aws_security_group.web.id]
   key_name               = aws_key_pair.app.key_name
+  iam_instance_profile   = aws_iam_instance_profile.ec2.name
 
   # ディスク：20GB・gp3・暗号化あり
   root_block_device {

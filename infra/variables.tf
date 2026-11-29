@@ -66,6 +66,50 @@ variable "public_subnets" {
   }
 }
 
+variable "private_subnets" {
+  description = "非公開サブネット（RDS 用。アベイラビリティゾーンごとに1つ）"
+  type = map(object({
+    az   = string
+    cidr = string
+  }))
+  default = {
+    a = { az = "ap-northeast-1a", cidr = "10.0.11.0/24" }
+    c = { az = "ap-northeast-1c", cidr = "10.0.12.0/24" }
+  }
+}
+
+# --- RDS ---
+
+variable "db_engine_version" {
+  description = "RDS の PostgreSQL のバージョン（メジャー番号。手元の Docker と同じ 18）"
+  type        = string
+  default     = "18"
+}
+
+variable "db_instance_class" {
+  description = "RDS の種類。db.t4g.micro は arm64（Graviton）・メモリ 1GB でいちばん小さい"
+  type        = string
+  default     = "db.t4g.micro"
+}
+
+variable "db_allocated_storage" {
+  description = "RDS のディスクの大きさ（GB）。gp3 の最小は 20"
+  type        = number
+  default     = 20
+}
+
+variable "db_name" {
+  description = "最初に作るデータベースの名前（手元と同じ）"
+  type        = string
+  default     = "taskmanagement"
+}
+
+variable "db_username" {
+  description = "RDS の管理者ユーザー名（手元と同じ）"
+  type        = string
+  default     = "taskuser"
+}
+
 variable "ssh_public_key_path" {
   description = "EC2 に登録する SSH の公開鍵（.pub）の場所。秘密鍵（.pub なし）は Mac にだけ置く"
   type        = string

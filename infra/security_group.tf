@@ -11,7 +11,8 @@
 #   nginx がポート 80 で返すので、5173 は使わない。
 # - 8080（Spring Boot）は、nginx から EC2 の中の Docker ネットワークを通って呼ばれるだけ。
 #   開けると nginx を通らずに API を直接呼べる入口が増えるので、開けない。
-# - 5432（PostgreSQL）も同じく EC2 の中だけで使うので、開けない。
+# - 5432（PostgreSQL）は RDS 側のセキュリティグループ（rds.tf）で、この EC2 からだけ通す。
+#   EC2 のこのグループでは開けない（EC2 が RDS へ「出ていく」通信は、下の出ていく通信のルールで通る）。
 
 resource "aws_security_group" "web" {
   name        = "${var.project_name}-web-sg"
