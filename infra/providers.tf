@@ -10,6 +10,11 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 6.0" # 6.x の範囲で使う（7.0 以降に勝手に上がらない）
     }
+    # ランダムな値（RDS のパスワード）を作るためのプロバイダー
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.0"
+    }
   }
 
   # state（Terraform が「何を作ったか」を覚えておく記録）は、手元の infra/terraform.tfstate に置く。
