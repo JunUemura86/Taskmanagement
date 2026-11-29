@@ -1,0 +1,9 @@
+# コンテナイメージを作るときに、Docker に渡さないファイル
+# （手元のビルド結果を持ち込まない・渡す量を減らして速くする）
+build
+.gradle
+bin
+out
+.idea
+*.iml
+HELP.md

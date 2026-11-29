@@ -1,0 +1,34 @@
+# 本番（EC2）でアプリを動かすための設定
+#   ブラウザ ──80──▶ web（nginx）──/api/──▶ backend（Spring Boot）──5432──▶ RDS
+#
+# 起動：docker compose -f docker-compose.prod.yml up -d --build
+# 停止：docker compose -f docker-compose.prod.yml down
+#
+# データベースはコンテナにせず、RDS を使う。接続先とパスワードは、同じフォルダの .env から読む
+# （EC2 では、起動時のスクリプトが .env を書く。.env は Git に入れない）
+
+# 手元の開発用の docker-compose.yml（db）とは別のまとまりとして扱う
+name: taskmanagement-prod
+
+services:
+  backend:
+    build: ./backend
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_HOST: ${DB_HOST:?DB_HOST を .env に書いてください}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME:?DB_NAME を .env に書いてください}
+      DB_USERNAME: ${DB_USERNAME:?DB_USERNAME を .env に書いてください}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD を .env に書いてください}
+    # ports は書かない：8080 は外に出さず、web（nginx）からだけ届く
+    mem_limit: 512m
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    mem_limit: 64m
+    restart: unless-stopped
