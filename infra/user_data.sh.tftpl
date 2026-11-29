@@ -40,11 +40,43 @@ if [ ! -d $APP_DIR/.git ]; then
 fi
 cd $APP_DIR
 
-# 5. 本番用の Compose ファイルがあれば、ビルドして起動する
-#    （本番用のファイルはロードマップの段階1で作る。まだなければ、何もせずに終わる）
+# 5. アプリが RDS につなぐための .env を作る（docker compose は同じフォルダの .env を読む）
+#    パスワードは SSM パラメータストアから読む（EC2 の IAM ロールで、このパラメータ1つだけ読める）。
+#    パスワードがログに残らないよう、ここではコマンドの表示（set -x）を止める
+set +x
+DB_PASSWORD=""
+# 起動直後は IAM ロールの準備が済んでいないことがあるので、読めるまで最大 10 回やり直す
+for i in $(seq 1 10); do
+  DB_PASSWORD=$(aws ssm get-parameter --region "${region}" --name "${db_password_parameter}" \
+    --with-decryption --query Parameter.Value --output text) && break
+  echo "SSM からパスワードを読めませんでした（$i 回目）。10 秒後にやり直します"
+  sleep 10
+done
+if [ -z "$DB_PASSWORD" ]; then
+  echo "SSM からパスワードを読めなかったので、ここで止めます"
+  exit 1
+fi
+
+# root だけが読み書きできるファイル（権限 600）として作る
+umask 077
+cat > $APP_DIR/.env <<ENV
+DB_HOST=${db_host}
+DB_PORT=${db_port}
+DB_NAME=${db_name}
+DB_USERNAME=${db_username}
+DB_PASSWORD=$DB_PASSWORD
+ENV
+umask 022
+unset DB_PASSWORD
+echo ".env を作りました（パスワードは表示しません）"
+set -x
+
+# 6. 本番用の Compose ファイルがあれば、ビルドして起動する
+#    メモリ 1GB でも足りるよう、サーバー（backend）と画面（web）を1つずつビルドする
 if [ -f "${compose_file}" ]; then
-  docker compose -f "${compose_file}" build
+  docker compose -f "${compose_file}" build backend
+  docker compose -f "${compose_file}" build web
   docker compose -f "${compose_file}" up -d
 else
-  echo "${compose_file} がまだありません。ロードマップの段階1で作ってから、EC2 を作り直してください。"
+  echo "${compose_file} がありません。main に入っているか確かめてから、EC2 を作り直してください。"
 fi
