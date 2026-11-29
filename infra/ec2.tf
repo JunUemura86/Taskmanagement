@@ -80,11 +80,20 @@ resource "aws_instance" "app" {
     http_endpoint = "enabled"
   }
 
-  # 起動したときに1回だけ実行するスクリプト（スワップ・Docker・Git・clone・起動）
+  # 起動したときに1回だけ実行するスクリプト（スワップ・Docker・Git・clone・.env の作成・起動）
+  # RDS の場所を渡すので、EC2 は RDS ができあがってから作られる（RDS の作成に 5〜10 分かかる）
+  # パスワードそのものは渡さない（user_data は AWS の画面などから読めてしまうため）。
+  # 渡すのは SSM パラメータの名前だけで、EC2 が起動したときに IAM ロールの権限で読み取る
   user_data = templatefile("${path.module}/user_data.sh.tftpl", {
-    repo_url     = var.repo_url
-    repo_branch  = var.repo_branch
-    compose_file = var.compose_file
+    repo_url              = var.repo_url
+    repo_branch           = var.repo_branch
+    compose_file          = var.compose_file
+    region                = var.region
+    db_host               = aws_db_instance.main.address
+    db_port               = aws_db_instance.main.port
+    db_name               = aws_db_instance.main.db_name
+    db_username           = aws_db_instance.main.username
+    db_password_parameter = aws_ssm_parameter.db_password.name
   })
 
   # スクリプトを書き換えたら、EC2 を作り直して新しいスクリプトで起動する
